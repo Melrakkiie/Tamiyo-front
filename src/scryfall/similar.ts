@@ -10,7 +10,8 @@ export interface SimilarSearchParams {
   format: string;
   // The commanders' colour identity ('' is colorless), null for a deck without a commander.
   identity: string | null;
-  currency: PriceCurrency;
+  // null when the user's prices are off: no price sort, no maximum price.
+  currency: PriceCurrency | null;
   sort: SimilarSort;
   filters: AdvancedFilters;
   maxPrice: number | null;
@@ -28,6 +29,7 @@ export function similarSearch({
   format,
   identity,
   currency,
+  sort,
 }: SimilarSearchParams): SimilarSearch {
   const terms = [...slugs.map((slug) => `otag:${slug}`), `-oracleid:${excludeOracleId}`, 'game:paper'];
   const legalIn = format.toLowerCase();
@@ -37,6 +39,10 @@ export function similarSearch({
   if (identity !== null) {
     terms.push(`id<=${identity.toLowerCase() || 'c'}`);
   }
-  terms.push(`prefer:${currency}-low`);
-  return { q: terms.join(' '), order: 'edhrec', dir: 'asc' };
+  terms.push(`prefer:${currency ?? 'eur'}-low`);
+  const q = terms.join(' ');
+  if (sort === 'price' && currency) {
+    return { q, order: currency, dir: 'asc' };
+  }
+  return { q, order: 'edhrec', dir: sort === 'rare' ? 'desc' : 'asc' };
 }

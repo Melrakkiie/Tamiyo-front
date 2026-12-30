@@ -55,6 +55,22 @@ describe('similarSearch', () => {
     expect(query({ format })).toBe(`${BASE} ${term} prefer:eur-low`);
   });
 
+  it.each([
+    ['popular', 'eur', 'edhrec', 'asc'],
+    ['popular', 'usd', 'edhrec', 'asc'],
+    ['rare', 'eur', 'edhrec', 'desc'],
+    ['rare', 'usd', 'edhrec', 'desc'],
+    ['price', 'eur', 'eur', 'asc'],
+    ['price', 'usd', 'usd', 'asc'],
+    ['price', null, 'edhrec', 'asc'],
+  ] as const)('sorts by %s with %s prices', (sort, currency, order, dir) => {
+    expect(similarSearch({ ...params, sort, currency })).toMatchObject({ order, dir });
+  });
+
+  it('shows the cheapest printing in euros with prices off', () => {
+    expect(query({ currency: null })).toBe(`${BASE} prefer:eur-low`);
+  });
+
   it('ignores a format Scryfall does not know', () => {
     expect(query({ format: 'cube maison' })).toBe(`${BASE} prefer:eur-low`);
   });
