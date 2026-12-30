@@ -36,6 +36,10 @@ export type DeckEntry = OwnedEntry | PendingEntry;
 
 export type OwnedSource = Card & { board: DeckBoard; price?: number | null; game_changer?: boolean };
 
+export function cardNameKey(name: string) {
+  return name.replaceAll('//', '/').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+}
+
 export function ownedEntry(card: OwnedSource): OwnedEntry {
   return {
     ...card,
