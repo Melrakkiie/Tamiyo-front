@@ -42,7 +42,8 @@ import { sharedCardsToCards, sharedDeckSortOptions } from '../decks/sharedCards'
 import { SharedCardModal } from '../decks/SharedCardModal';
 import { useSharedCardMenu } from '../decks/useSharedCardMenu';
 import { parseSharedGrouping, type SharedCardGrouping, sharedGroupingOptions } from '../decks/storageGrouping';
-import { cardNameKey, tagsByName, tagsOf } from '../decks/tags';
+import { cardNameKey } from '../decks/deckEntries';
+import { tagsByName, tagsOf } from '../decks/tags';
 import { setDefaultCardPreview, showCardPreview } from '../layout/cardPreview';
 import { SettingsMenu } from '../layout/SettingsMenu';
 import { EmptyNote } from '../theme/EmptyNote';

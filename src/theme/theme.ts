@@ -1,4 +1,4 @@
-import { Button, Loader, Tabs, createTheme, defaultVariantColorsResolver } from '@mantine/core';
+import { Button, Indicator, Loader, Tabs, createTheme, defaultVariantColorsResolver } from '@mantine/core';
 
 import { MoonLoader } from './MoonLoader';
 
@@ -112,6 +112,7 @@ export const theme = createTheme({
   radius: { xs: '4px', sm: '6px', md: '10px', lg: '14px', xl: '20px' },
   components: {
     Button: Button.extend({ defaultProps: { variant: 'filled' } }),
+    Indicator: Indicator.extend({ styles: { indicator: { '--indicator-text-color': 'var(--tamiyo-on-filled)' } } }),
     Loader: Loader.extend({
       defaultProps: { loaders: { ...Loader.defaultLoaders, moon: MoonLoader }, type: 'moon' },
     }),

@@ -113,7 +113,7 @@ const rarityRanks: Record<string, number> = {
   mythic: 4,
 };
 
-const legalFormats = new Set([
+export const legalFormats = new Set([
   'standard',
   'future',
   'historic',

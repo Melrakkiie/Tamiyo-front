@@ -1190,6 +1190,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/effects/{oracle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a card does in play
+         * @description At most five effects of a card, the most telling first, from the oracle tags of Scryfall Tagger narrowed to a reviewed list. A card has its tags and every ancestor of theirs; an effect is left out when a narrower one of the card descends from it. The order is priority, then number of cards (fewest first), then slug. A card with no listed effect gets its own raw tags instead (raw is true), fewest cards first. Tags that are not about play never come out. The tags are downloaded in the background once a day.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The card's Scryfall oracle id. */
+                    oracle_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The effects, empty for an unknown card or one whose tags are all left out. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardEffects"];
+                    };
+                };
+                /** @description oracle_id is not a UUID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["InternalError"];
+                /** @description The tags have never been downloaded yet. The body is {"error": "effects are not available yet"}. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cards/{id}": {
         parameters: {
             query?: never;
@@ -2735,6 +2797,77 @@ export interface paths {
                 500: components["responses"]["InternalError"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deck/{id}/owned-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Deck ID (a UUID) */
+                id: components["parameters"]["DeckID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which cards the caller owns, and which copy to add to this deck
+         * @description Changes nothing. Only owned names are listed, as sent and in the order sent, a repeated name once. Names match in any printing or finish, ignoring case and extra spaces, " / " and " // " alike, on the full name or the front face's. Copies in a storage locked against this deck don't count.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Deck ID (a UUID) */
+                    id: components["parameters"]["DeckID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        names: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnedCards"];
+                    };
+                };
+                /** @description id is not a UUID, or names is empty or has more than 175 names */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Deck not found (or not owned by the authenticated user). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                500: components["responses"]["InternalError"];
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5752,6 +5885,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CardEffects: {
+            /** @description True when the card has no listed effect and these are its raw Tagger tags. */
+            raw: boolean;
+            effects: components["schemas"]["CardEffect"][];
+        };
+        CardEffect: {
+            /**
+             * @description The effect's French name, or Tagger's English label for a raw tag.
+             * @example Double les jetons
+             */
+            name: string;
+            /**
+             * @description Its current Tagger slug, for a Scryfall otag search.
+             * @example token-doubler
+             */
+            slug: string;
+            /** @description The effect this one can widen to, the listed ancestor with the fewest cards; null when there is none, and for raw tags. */
+            broader: {
+                name: string;
+                slug: string;
+            } | null;
+        };
         Preferences: {
             /**
              * @description Whether deck pages show what the collection holds: pending cards and storages in the user's own decks, owned cards in other people's decks.
@@ -5845,6 +6000,13 @@ export interface components {
             /** @enum {string} */
             price_currency?: "eur" | "usd";
             playtest_zoom?: number;
+        };
+        OwnedCards: {
+            cards: {
+                name: string;
+                /** @description The copy to give to PUT /deck/{id}/cards/{card_id}: one in no deck first, otherwise one in another deck, non-foil first, then the oldest. Null when every copy is already in this deck, on any board. */
+                card_id: number | null;
+            }[];
         };
         DeckOwnership: {
             cards: {

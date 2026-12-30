@@ -1,5 +1,5 @@
-import { AspectRatio, Box, Center, Image, Paper, Skeleton, Text } from '@mantine/core';
-import { useState } from 'react';
+import { AspectRatio, Box, Center, Image, Paper, Skeleton, Text, UnstyledButton } from '@mantine/core';
+import { type Ref, useState } from 'react';
 
 import type { CardFace } from '../scryfall/client';
 import type { PrintingFace } from '../scryfall/faces';
@@ -14,9 +14,21 @@ interface CardImageProps {
   back?: PrintingFace;
   initialFace?: CardFace;
   onFlip?: (shown: CardFace) => void;
+  // Makes the image a button, next to the flip button rather than around it.
+  onOpen?: () => void;
+  openRef?: Ref<HTMLButtonElement>;
 }
 
-export function CardImage({ name, frontUrl, loading, back, initialFace = 'front', onFlip }: CardImageProps) {
+export function CardImage({
+  name,
+  frontUrl,
+  loading,
+  back,
+  initialFace = 'front',
+  onFlip,
+  onOpen,
+  openRef,
+}: CardImageProps) {
   const [showBack, setShowBack] = useState(initialFace === 'back');
   const hasBack = !!back;
   const flipped = showBack && hasBack;
@@ -32,23 +44,33 @@ export function CardImage({ name, frontUrl, loading, back, initialFace = 'front'
     onFlip?.(next ? 'back' : 'front');
   }
 
+  const image = (
+    <AspectRatio ratio={CARD_RATIO}>
+      {shown && !failed ? (
+        <Image src={shown} alt={name} radius="md" loading="lazy" onError={() => setFailedUrl(shown)} />
+      ) : loading ? (
+        <Skeleton radius="md" />
+      ) : (
+        <Paper withBorder radius="md">
+          <Center h="100%" p="xs">
+            <Text size="sm" c="dimmed" ta="center">
+              {name}
+            </Text>
+          </Center>
+        </Paper>
+      )}
+    </AspectRatio>
+  );
+
   return (
     <Box pos="relative">
-      <AspectRatio ratio={CARD_RATIO}>
-        {shown && !failed ? (
-          <Image src={shown} alt={name} radius="md" loading="lazy" onError={() => setFailedUrl(shown)} />
-        ) : loading ? (
-          <Skeleton radius="md" />
-        ) : (
-          <Paper withBorder radius="md">
-            <Center h="100%" p="xs">
-              <Text size="sm" c="dimmed" ta="center">
-                {name}
-              </Text>
-            </Center>
-          </Paper>
-        )}
-      </AspectRatio>
+      {onOpen ? (
+        <UnstyledButton ref={openRef} display="block" w="100%" aria-label={name} onClick={onOpen}>
+          {image}
+        </UnstyledButton>
+      ) : (
+        image
+      )}
       {hasBack && (
         <Box
           role="button"

@@ -300,6 +300,23 @@ export async function searchCards(query: string): Promise<ScryfallCard[]> {
   return (result?.data ?? []).slice(0, MAX_SEARCH_SUGGESTIONS);
 }
 
+export interface SearchPage {
+  cards: ScryfallCard[];
+  nextPage: string | null;
+  total: number;
+}
+
+// One page of a search: a `/cards/search?…` path, or the previous page's `nextPage`.
+export async function searchPage(pathOrUrl: string): Promise<SearchPage> {
+  const result = await scryfall<ScryfallList<ScryfallCard>>(pathOrUrl);
+  const cards = await repairCards(result?.data ?? []);
+  return {
+    cards,
+    nextPage: (result?.has_more && result.next_page) || null,
+    total: result?.total_cards ?? cards.length,
+  };
+}
+
 export async function fetchFrenchPrinting(card: ScryfallCard): Promise<ScryfallCard | null> {
   const sameEdition = await scryfall<ScryfallCard>(
     `/cards/${encodeURIComponent(card.set)}/${encodeURIComponent(card.collector_number)}/fr`,
