@@ -1,11 +1,11 @@
 import { ActionIcon, Collapse, Group, Indicator, NumberInput, Select } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { AdvancedSearch } from '../../cards/AdvancedSearch';
 import { activeFilterCount, type AdvancedFilters } from '../../cards/advancedFilters';
 import type { PriceCurrency } from '../../cards/price';
 import { FilterIcon } from '../../layout/FilterIcon';
+import { useDebouncedDraft } from '../../layout/useDebouncedDraft';
 import type { SimilarSort } from '../../scryfall/similar';
 
 export interface SimilarControlsProps {
@@ -16,6 +16,8 @@ export interface SimilarControlsProps {
   maxPrice: number | null;
   onMaxPriceChange: (maxPrice: number | null) => void;
   onClear: () => void;
+  // How many times the filters were cleared, to drop what is still being typed.
+  resets: number;
   // null when the user's prices are off: no price sort, no maximum price.
   currency: PriceCurrency | null;
 }
@@ -34,6 +36,7 @@ export function SimilarControls({
   maxPrice,
   onMaxPriceChange,
   onClear,
+  resets,
   currency,
 }: SimilarControlsProps) {
   const [open, setOpen] = useState(false);
@@ -70,8 +73,11 @@ export function SimilarControls({
           collectionFields={false}
           onChange={onFiltersChange}
           onReset={onClear}
+          resets={resets}
         >
-          {currency && <MaxPriceInput currency={currency} value={maxPrice} onChange={onMaxPriceChange} />}
+          {currency && (
+            <MaxPriceInput currency={currency} value={maxPrice} onChange={onMaxPriceChange} resets={resets} />
+          )}
         </AdvancedSearch>
       </Collapse>
     </>
@@ -83,25 +89,19 @@ function MaxPriceInput({
   currency,
   value,
   onChange,
+  resets,
 }: {
   currency: PriceCurrency;
   value: number | null;
   onChange: (value: number | null) => void;
+  resets: number;
 }) {
-  // The input's own value, so that "2," survives while the decimals are being typed.
-  const [typed, setTyped] = useState<number | string>(value ?? '');
-  const [debounced] = useDebouncedValue(typed, 500);
-  const parsed = (input: number | string) => (input === '' ? null : Number(input));
-
-  useEffect(() => {
-    if (parsed(debounced) !== value) {
-      onChange(parsed(debounced));
-    }
-  }, [debounced]);
-
-  useEffect(() => {
-    setTyped((current) => (parsed(current) === value ? current : (value ?? '')));
-  }, [value]);
+  const [typed, setTyped] = useDebouncedDraft(value, onChange, {
+    delay: 500,
+    parse: (draft: number | string) => (draft === '' ? null : Number(draft)),
+    format: (price): number | string => price ?? '',
+    resets,
+  });
 
   return (
     <NumberInput

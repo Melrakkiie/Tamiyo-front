@@ -78,6 +78,7 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
   const [sort, setSort] = useState<SimilarSort>('popular');
   const [filters, setFilters] = useState(() => parseAdvancedFilters(new URLSearchParams()));
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [resets, setResets] = useState(0);
 
   const card = useScryfallCard(entry.scryfall_id);
   const oracleId = card.data?.oracle_id ?? card.data?.card_faces?.[0]?.oracle_id;
@@ -111,6 +112,7 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
   function clearFilters() {
     setFilters(parseAdvancedFilters(new URLSearchParams()));
     setMaxPrice(null);
+    setResets((count) => count + 1);
   }
 
   // Without the deck's cards no board is known, so nothing can be added.
@@ -155,6 +157,7 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
         maxPrice={maxPrice}
         onMaxPriceChange={setMaxPrice}
         onClear={clearFilters}
+        resets={resets}
         currency={currency}
       />
       {deckFailed && (

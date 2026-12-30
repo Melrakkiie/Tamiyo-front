@@ -12,10 +12,10 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { COMMON_FORMATS } from '../decks/api';
+import { useDebouncedDraft } from '../layout/useDebouncedDraft';
 import { withSymbols } from '../scryfall/manaSymbols';
 import { useStorageOptions, useStorageTypes } from '../storages/api';
 import { StorageFieldLabel } from '../storages/StorageLabel';
@@ -63,6 +63,8 @@ interface AdvancedSearchProps {
   showStorage: boolean;
   onChange: (changes: Partial<AdvancedFilters>) => void;
   onReset: () => void;
+  // How many times the owner reset the filters: each one drops a subtype still being typed.
+  resets: number;
   // false outside the collection: no commander colours, legality nor foil.
   collectionFields?: boolean;
   // Extra fields, at the end of the grid.
@@ -156,23 +158,18 @@ export function AdvancedSearch({
   showStorage,
   onChange,
   onReset,
+  resets,
   collectionFields = true,
   children,
 }: AdvancedSearchProps) {
   const storageOptions = useStorageOptions();
   const storageTypes = useStorageTypes();
-  const [subtype, setSubtype] = useState(filters.subtype);
-  const [debouncedSubtype] = useDebouncedValue(subtype.trim(), 300);
-
-  useEffect(() => {
-    if (debouncedSubtype !== filters.subtype) {
-      onChange({ subtype: debouncedSubtype });
-    }
-  }, [debouncedSubtype]);
-
-  useEffect(() => {
-    setSubtype((current) => (current.trim() === filters.subtype ? current : filters.subtype));
-  }, [filters.subtype]);
+  const [subtype, setSubtype] = useDebouncedDraft(filters.subtype, (next) => onChange({ subtype: next }), {
+    delay: 300,
+    parse: (draft: string) => draft.trim(),
+    format: (value) => value,
+    resets,
+  });
 
   return (
     <Paper withBorder radius="md" p="md">

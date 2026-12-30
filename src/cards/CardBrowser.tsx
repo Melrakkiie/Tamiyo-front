@@ -117,6 +117,7 @@ export function CardBrowser({ storageId: fixedStorageId, pageSize: fixedPageSize
   const activeFilters = activeFilterCount(advanced, !fixedStorageId);
   const queryFilters = cardsQueryFilters(advanced);
   const [advancedOpen, setAdvancedOpen] = useState(activeFilters > 0);
+  const [filterResets, setFilterResets] = useState(0);
 
   const [cardToAdd, setCardToAdd] = useState<CardToAdd | null>(null);
   const drop = useScryfallDrop((printing) => setCardToAdd({ name: printing.name, printing }));
@@ -235,6 +236,7 @@ export function CardBrowser({ storageId: fixedStorageId, pageSize: fixedPageSize
   }
 
   function resetFilters() {
+    setFilterResets((count) => count + 1);
     updateParams({ ...Object.fromEntries(advancedFilterKeys.map((key) => [key, null])), page: null });
   }
 
@@ -341,6 +343,7 @@ export function CardBrowser({ storageId: fixedStorageId, pageSize: fixedPageSize
           showStorage={!fixedStorageId}
           onChange={changeFilters}
           onReset={resetFilters}
+          resets={filterResets}
         />
       </Collapse>
 
