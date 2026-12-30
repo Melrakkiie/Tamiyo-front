@@ -30,6 +30,11 @@ export function printingDetails(printing: ScryfallCard) {
   };
 }
 
+// The details of a printing as it is shown: in foil only when it has no other finish.
+export function shownPrinting(printing: ScryfallCard) {
+  return { ...printingDetails(printing), foil: foilFor(printing, false) };
+}
+
 function normalize(text: string) {
   return text
     .normalize('NFD')

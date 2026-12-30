@@ -9,7 +9,7 @@ import { usePriceCurrency } from '../../cards/price';
 import { useLastShown } from '../../layout/useLastShown';
 import { imageUrl, type ScryfallCard } from '../../scryfall/client';
 import { useScryfallCard } from '../../scryfall/hooks';
-import { foilFor, printingDetails } from '../../scryfall/printing';
+import { shownPrinting } from '../../scryfall/printing';
 import { similarSearch, type SimilarSort } from '../../scryfall/similar';
 import { EmptyNote } from '../../theme/EmptyNote';
 import { useDeckCards, usePendingCards } from '../api';
@@ -33,14 +33,7 @@ export function SimilarCardsModal({ deck, entry, onClose }: SimilarCardsModalPro
   const shown = useLastShown(entry);
   const [detail, setDetail] = useState<ScryfallCard | null>(null);
   const detailCard = useMemo<Card | null>(
-    () =>
-      detail && {
-        ...printingDetails(detail),
-        id: 0,
-        foil: foilFor(detail, false),
-        added: '',
-        updated: '',
-      },
+    () => detail && { ...shownPrinting(detail), id: 0, added: '', updated: '' },
     [detail],
   );
 

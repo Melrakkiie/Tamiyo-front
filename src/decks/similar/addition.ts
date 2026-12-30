@@ -1,6 +1,6 @@
 import type { AddPendingCardInput, DeckBoard, OwnedCards } from '../../api/types';
 import type { ScryfallCard } from '../../scryfall/client';
-import { foilFor, printingDetails } from '../../scryfall/printing';
+import { shownPrinting } from '../../scryfall/printing';
 import { BOARDS } from '../boards';
 import { cardNameKey, type DeckEntry } from '../deckEntries';
 
@@ -36,7 +36,7 @@ export function addition(printing: ScryfallCard, owned: OwnedLookup): Addition {
   }
   return {
     kind: 'pending',
-    card: { ...printingDetails(printing), foil: foilFor(printing, false), proxy: false, quantity: 1 },
+    card: { ...shownPrinting(printing), proxy: false, quantity: 1 },
   };
 }
 
