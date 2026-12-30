@@ -113,6 +113,9 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
     setMaxPrice(null);
   }
 
+  // Without the deck's cards no board is known, so nothing can be added.
+  const deckFailed = (deckCards.isError && !deckCards.data) || (pendingCards.isError && !pendingCards.data);
+
   if (card.isError) {
     return <ScryfallFailure onRetry={() => card.refetch()} />;
   }
@@ -154,6 +157,16 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
         onClear={clearFilters}
         currency={currency}
       />
+      {deckFailed && (
+        <Failure
+          onRetry={() => {
+            void deckCards.refetch();
+            void pendingCards.refetch();
+          }}
+        >
+          Impossible de charger les cartes du deck : tu ne peux pas en ajouter pour le moment.
+        </Failure>
+      )}
       {results.isError && pages.length === 0 ? (
         <ScryfallFailure onRetry={() => results.refetch()} />
       ) : !results.data ? (
