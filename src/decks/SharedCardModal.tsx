@@ -20,9 +20,11 @@ interface SharedCardModalProps {
   imageUrl: string | undefined;
   details?: ReactNode;
   onClose: () => void;
+  // No "Ajouter cette carte" panel.
+  readOnly?: boolean;
 }
 
-export function SharedCardModal({ card, imageUrl, details, onClose }: SharedCardModalProps) {
+export function SharedCardModal({ card, imageUrl, details, onClose, readOnly = false }: SharedCardModalProps) {
   const shown = useLastShown(useMemo(() => (card ? { card, imageUrl, details } : null), [card, imageUrl, details]));
   const signedIn = useSession().status === 'authenticated';
   const [adding, setAdding] = useState<{ card: Card; target: AddTarget } | null>(null);
@@ -37,7 +39,7 @@ export function SharedCardModal({ card, imageUrl, details, onClose }: SharedCard
             card={shown.card}
             imageUrl={shown.imageUrl}
             details={shown.details}
-            onAdd={signedIn ? (target) => setAdding({ card: shown.card, target }) : undefined}
+            onAdd={signedIn && !readOnly ? (target) => setAdding({ card: shown.card, target }) : undefined}
           />
         )}
       </Modal>
