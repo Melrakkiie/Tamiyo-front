@@ -18,6 +18,8 @@ export interface SimilarCardActionsProps {
   inCollection: boolean;
   // Asks for the owned cards again, after a failure.
   onRetry: () => void;
+  // An addition has started.
+  onAdd: () => void;
 }
 
 const boardBadges: Record<DeckBoard, string> = {
@@ -30,7 +32,15 @@ function notifyFailure(message: string) {
   notifications.show({ color: 'red', message });
 }
 
-export function SimilarCardActions({ card, deck, board, choice, inCollection, onRetry }: SimilarCardActionsProps) {
+export function SimilarCardActions({
+  card,
+  deck,
+  board,
+  choice,
+  inCollection,
+  onRetry,
+  onAdd,
+}: SimilarCardActionsProps) {
   const addOwned = useAddCardToDeck();
   const addPending = useAddPendingCard();
   // isPending only shows a tick later: the second click of a double click would get through.
@@ -52,6 +62,7 @@ export function SimilarCardActions({ card, deck, board, choice, inCollection, on
       return;
     }
     inFlight.current = true;
+    onAdd();
     const added =
       choice.kind === 'owned'
         ? addOwned.mutateAsync({ deckId: deck.id, cardId: choice.cardId, board: target })
@@ -96,10 +107,15 @@ export function SimilarCardActions({ card, deck, board, choice, inCollection, on
       )}
       {!board && (
         <>
-          <Button {...buttonProps} onClick={() => add('main')}>
+          <Button {...buttonProps} aria-label={`Ajouter au deck : ${card.name}`} onClick={() => add('main')}>
             Ajouter au deck
           </Button>
-          <Button {...buttonProps} variant="default" onClick={() => add('considering')}>
+          <Button
+            {...buttonProps}
+            aria-label={`Ajouter à Considering : ${card.name}`}
+            variant="default"
+            onClick={() => add('considering')}
+          >
             Ajouter à Considering
           </Button>
         </>
