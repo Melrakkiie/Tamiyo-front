@@ -192,7 +192,7 @@ function DeckImageItem({ deck, entry, shown, onClick }: DeckImageItemProps) {
   const current = !!choice && deck.background_scryfall_id === choice.scryfallId && deck.background_face === choice.face;
   return (
     <Menu.Item onClick={() => choice && onClick(choice, name)} disabled={!choice || current}>
-      Utiliser comme image du deck
+      Utiliser comme bannière du deck
     </Menu.Item>
   );
 }
