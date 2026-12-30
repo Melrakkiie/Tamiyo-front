@@ -14,6 +14,15 @@ export function useCardEffects(oracleId: string | undefined) {
   });
 }
 
+// One request per page of results. Under ['decks'] so that an addition refreshes the copy to use.
+export function useOwnedCards(deckId: string, names: string[]) {
+  return useQuery({
+    queryKey: ['decks', 'owned-cards', deckId, names],
+    queryFn: async () =>
+      unwrap(await api.POST('/deck/{id}/owned-cards', { params: { path: { id: deckId } }, body: { names } })),
+  });
+}
+
 export function useSimilarSearch(search: SimilarSearch | null) {
   return useInfiniteQuery({
     queryKey: ['scryfall', 'similar', search],
