@@ -10,6 +10,11 @@ export function initialSelection(effects: CardEffect[]): EffectSelection {
   return { chips: effects, selected: effects.slice(0, 1).map((effect) => effect.slug) };
 }
 
+// A raw tag's name is Tagger's label, often the hyphenated slug.
+export function effectLabel(name: string, raw: boolean): string {
+  return raw ? name.replaceAll('-', ' ') : name;
+}
+
 // Puts the broader effect in the place of the chip `slug`, or drops that chip when the broader
 // one is already shown.
 export function widen({ chips, selected }: EffectSelection, slug: string): EffectSelection {

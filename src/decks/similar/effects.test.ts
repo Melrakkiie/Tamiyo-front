@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { initialSelection, toggleEffect, widen } from './effects';
+import { effectLabel, initialSelection, toggleEffect, widen } from './effects';
 
 const doubler = { name: 'Double les jetons', slug: 'token-doubler', broader: null };
 const counters = { name: 'Double les marqueurs', slug: 'counter-doubler', broader: null };
@@ -9,6 +9,16 @@ const treasures = {
   slug: 'repeatable-treasures',
   broader: { name: 'Crée des jetons', slug: 'token-generator' },
 };
+
+describe('effectLabel', () => {
+  it('reads a raw Tagger name with spaces', () => {
+    expect(effectLabel('hate-typal-god', true)).toBe('hate typal god');
+  });
+
+  it('leaves a listed effect name as written', () => {
+    expect(effectLabel('Anti-jetons', false)).toBe('Anti-jetons');
+  });
+});
 
 describe('widen', () => {
   it('replaces the chip in place with the broader effect, selected and not widenable', () => {
