@@ -1,5 +1,6 @@
 import { Badge, Button, Stack } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import { useRef } from 'react';
 
 import { errorMessage } from '../../api/errors';
 import type { Deck, DeckBoard } from '../../api/types';
@@ -33,6 +34,8 @@ export function SimilarCardActions({ card, deck, pageNames }: SimilarCardActions
   const owned = useOwnedCards(deck.id, pageNames);
   const addOwned = useAddCardToDeck();
   const addPending = useAddPendingCard();
+  // isPending only shows a tick later: the second click of a double click would get through.
+  const inFlight = useRef(false);
 
   const entries = cards.data && pending.data ? deckEntries(cards.data, pending.data) : undefined;
   const board = deckBoardOf(card.name, entries);
@@ -41,7 +44,7 @@ export function SimilarCardActions({ card, deck, pageNames }: SimilarCardActions
   const inCollection = owned.data?.cards.some((mine) => mine.name === card.name);
 
   function add(target: DeckBoard) {
-    if (choice === 'wait') {
+    if (choice === 'wait' || inFlight.current) {
       return;
     }
     if (choice === 'failed') {
@@ -53,19 +56,36 @@ export function SimilarCardActions({ card, deck, pageNames }: SimilarCardActions
       notifyFailure(`Tous tes exemplaires de ${card.name} sont déjà dans ce deck.`);
       return;
     }
+    inFlight.current = true;
     const added =
       choice.kind === 'owned'
         ? addOwned.mutateAsync({ deckId: deck.id, cardId: choice.cardId, board: target })
         : addPending.mutateAsync({ deckId: deck.id, card: { ...choice.card, board: target } });
     // Not mutate callbacks: they are lost when the modal closes before the answer.
-    added.then(
-      () => notifications.show({ color: 'green', message: movedMessage(card.name, 1, target) }),
-      (error: unknown) =>
-        notifyFailure(
-          `${card.name} n’a pas été ajoutée. ${errorMessage(error, { 404: 'Ta collection ou ton deck a changé, réessaie.' })}`,
-        ),
-    );
+    void added
+      .then(
+        () => notifications.show({ color: 'green', message: movedMessage(card.name, 1, target) }),
+        (error: unknown) =>
+          notifyFailure(
+            `${card.name} n’a pas été ajoutée. ${errorMessage(error, { 404: 'Ta collection ou ton deck a changé, réessaie.' })}`,
+          ),
+      )
+      .finally(() => {
+        inFlight.current = false;
+      });
   }
+
+  // Two cards wide at 390, the labels need to wrap.
+  const buttonProps = {
+    size: 'xs',
+    fullWidth: true,
+    h: 'auto',
+    mih: 30,
+    py: 4,
+    px: 4,
+    styles: { label: { whiteSpace: 'normal' } },
+    disabled: board === undefined || choice === 'wait' || adding,
+  } as const;
 
   return (
     <Stack gap={4} align="center">
@@ -81,21 +101,10 @@ export function SimilarCardActions({ card, deck, pageNames }: SimilarCardActions
       )}
       {!board && (
         <>
-          <Button
-            size="xs"
-            fullWidth
-            disabled={board === undefined || choice === 'wait' || adding}
-            onClick={() => add('main')}
-          >
+          <Button {...buttonProps} onClick={() => add('main')}>
             Ajouter au deck
           </Button>
-          <Button
-            size="xs"
-            fullWidth
-            variant="default"
-            disabled={board === undefined || choice === 'wait' || adding}
-            onClick={() => add('considering')}
-          >
+          <Button {...buttonProps} variant="default" onClick={() => add('considering')}>
             Ajouter à Considering
           </Button>
         </>
