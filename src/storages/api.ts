@@ -76,6 +76,7 @@ export function useUpdateStorage() {
       if (changes.locked !== undefined || changes.allowed_deck_ids !== undefined) {
         void queryClient.invalidateQueries({ queryKey: ['cards'] });
         void queryClient.invalidateQueries({ queryKey: ['decks', 'pending'] });
+        void queryClient.invalidateQueries({ queryKey: ['decks', 'owned-cards'] });
       }
     },
   });
@@ -102,6 +103,8 @@ export function useDeleteStorage() {
         void queryClient.invalidateQueries({ queryKey: ['decks'] });
       } else {
         void queryClient.invalidateQueries({ queryKey: ['cards'], refetchType: 'inactive' });
+        // The cards kept leave the storage, and its lock with it.
+        void queryClient.invalidateQueries({ queryKey: ['decks', 'owned-cards'] });
       }
     },
   });
