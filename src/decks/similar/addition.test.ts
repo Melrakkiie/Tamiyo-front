@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { grizzlyBears, solRing } from '../../scryfall/fixtures';
 import { deckCard, pendingCard } from '../boardTestHelpers';
 import { deckEntries } from '../deckEntries';
-import { addition, deckBoardOf, type OwnedLookup } from './addition';
+import { addition, deckBoardOf, deckBoards, type OwnedLookup } from './addition';
+
+function boardOf(name: string, ...args: Parameters<typeof deckEntries>) {
+  return deckBoardOf(name, deckBoards(deckEntries(...args)));
+}
 
 function answered(cards: { name: string; card_id: number | null }[]): OwnedLookup {
   return { data: { cards }, isFetching: false, isError: false };
@@ -52,20 +56,18 @@ describe('addition', () => {
 
 describe('deckBoardOf', () => {
   it('finds the board of a card, whatever its printing', () => {
-    const entries = deckEntries([deckCard(solRing, { board: 'sideboard', set_code: 'xyz' })]);
-    expect(deckBoardOf('Sol Ring', entries)).toBe('sideboard');
+    expect(boardOf('Sol Ring', [deckCard(solRing, { board: 'sideboard', set_code: 'xyz' })])).toBe('sideboard');
   });
 
   it('counts pending cards', () => {
-    const entries = deckEntries([], [pendingCard(solRing, { board: 'considering' })]);
-    expect(deckBoardOf('Sol Ring', entries)).toBe('considering');
+    expect(boardOf('Sol Ring', [], [pendingCard(solRing, { board: 'considering' })])).toBe('considering');
   });
 
   it('prefers the main board, then the sideboard', () => {
     const considered = deckCard(solRing, { board: 'considering' });
     const sided = deckCard(solRing, { board: 'sideboard' });
-    expect(deckBoardOf('Sol Ring', deckEntries([considered, sided]))).toBe('sideboard');
-    expect(deckBoardOf('Sol Ring', deckEntries([considered, sided, deckCard(solRing)]))).toBe('main');
+    expect(boardOf('Sol Ring', [considered, sided])).toBe('sideboard');
+    expect(boardOf('Sol Ring', [considered, sided, deckCard(solRing)])).toBe('main');
   });
 
   it.each([
@@ -73,11 +75,15 @@ describe('deckBoardOf', () => {
     ['Delver of Secrets', 'Delver of Secrets // Insectile Aberration'],
     ['Fire // Ice', 'fire / ice'],
   ])('matches %s with a deck card named %s', (name, inDeck) => {
-    expect(deckBoardOf(name, deckEntries([deckCard(solRing, { name: inDeck })]))).toBe('main');
+    expect(boardOf(name, [deckCard(solRing, { name: inDeck })])).toBe('main');
+  });
+
+  it('does not match two cards that only share a front face', () => {
+    expect(boardOf('Fire // Ice', [deckCard(solRing, { name: 'Fire // Brimstone' })])).toBeNull();
   });
 
   it('tells an absent card from a deck not loaded yet', () => {
-    expect(deckBoardOf('Sol Ring', deckEntries([deckCard(grizzlyBears)]))).toBeNull();
+    expect(boardOf('Sol Ring', [deckCard(grizzlyBears)])).toBeNull();
     expect(deckBoardOf('Sol Ring', undefined)).toBeUndefined();
   });
 });

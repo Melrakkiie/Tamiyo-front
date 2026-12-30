@@ -5,17 +5,19 @@ import { useRef } from 'react';
 import { errorMessage } from '../../api/errors';
 import type { Deck, DeckBoard } from '../../api/types';
 import type { ScryfallCard } from '../../scryfall/client';
-import { useAddCardToDeck, useAddPendingCard, useDeckCards, usePendingCards } from '../api';
+import { useAddCardToDeck, useAddPendingCard } from '../api';
 import { movedMessage } from '../boards';
-import { deckEntries } from '../deckEntries';
-import { addition, deckBoardOf } from './addition';
-import { useOwnedCards } from './api';
+import type { Addition } from './addition';
 
 export interface SimilarCardActionsProps {
   card: ScryfallCard;
   deck: Deck;
-  // The names of the card's whole Scryfall page, to ask which are owned in one request.
-  pageNames: string[];
+  // null when the card is on no board, undefined while the deck's cards are loading.
+  board: DeckBoard | null | undefined;
+  choice: Addition;
+  inCollection: boolean;
+  // Asks for the owned cards again, after a failure.
+  onRetry: () => void;
 }
 
 const boardBadges: Record<DeckBoard, string> = {
@@ -28,20 +30,13 @@ function notifyFailure(message: string) {
   notifications.show({ color: 'red', message });
 }
 
-export function SimilarCardActions({ card, deck, pageNames }: SimilarCardActionsProps) {
-  const cards = useDeckCards(deck.id, 'mana_value');
-  const pending = usePendingCards(deck.id);
-  const owned = useOwnedCards(deck.id, pageNames);
+export function SimilarCardActions({ card, deck, board, choice, inCollection, onRetry }: SimilarCardActionsProps) {
   const addOwned = useAddCardToDeck();
   const addPending = useAddPendingCard();
   // isPending only shows a tick later: the second click of a double click would get through.
   const inFlight = useRef(false);
 
-  const entries = cards.data && pending.data ? deckEntries(cards.data, pending.data) : undefined;
-  const board = deckBoardOf(card.name, entries);
-  const choice = addition(card, owned);
   const adding = addOwned.isPending || addPending.isPending;
-  const inCollection = owned.data?.cards.some((mine) => mine.name === card.name);
 
   function add(target: DeckBoard) {
     if (choice === 'wait' || inFlight.current) {
@@ -49,7 +44,7 @@ export function SimilarCardActions({ card, deck, pageNames }: SimilarCardActions
     }
     if (choice === 'failed') {
       notifyFailure(`Impossible de vérifier ta collection : ${card.name} n’a pas été ajoutée. Réessaie.`);
-      void owned.refetch();
+      onRetry();
       return;
     }
     if (choice === 'in-deck') {

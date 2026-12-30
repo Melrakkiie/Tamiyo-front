@@ -12,14 +12,16 @@ import { useScryfallCard } from '../../scryfall/hooks';
 import { foilFor, printingDetails } from '../../scryfall/printing';
 import { similarSearch, type SimilarSort } from '../../scryfall/similar';
 import { EmptyNote } from '../../theme/EmptyNote';
+import { useDeckCards, usePendingCards } from '../api';
 import { hasCommander } from '../commanders';
-import type { DeckEntry } from '../deckEntries';
+import { type DeckEntry, deckEntries } from '../deckEntries';
 import { SharedCardModal } from '../SharedCardModal';
+import { deckBoards } from './addition';
 import { useCardEffects, useSimilarSearch } from './api';
 import { EffectChips } from './EffectChips';
 import { type EffectSelection, initialSelection } from './effects';
-import { SimilarCardTile } from './SimilarCardTile';
 import { SimilarControls } from './SimilarControls';
+import { SimilarPage } from './SimilarPage';
 
 interface SimilarCardsModalProps {
   deck: Deck;
@@ -98,6 +100,13 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
         })
       : null;
   const results = useSimilarSearch(search);
+  const deckCards = useDeckCards(deck.id, 'mana_value');
+  const pendingCards = usePendingCards(deck.id);
+  const boards = useMemo(
+    () =>
+      deckCards.data && pendingCards.data ? deckBoards(deckEntries(deckCards.data, pendingCards.data)) : undefined,
+    [deckCards.data, pendingCards.data],
+  );
 
   function clearFilters() {
     setFilters(parseAdvancedFilters(new URLSearchParams()));
@@ -166,18 +175,9 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
             {shownCount.toLocaleString('fr-FR')} sur {total.toLocaleString('fr-FR')}
           </Text>
           <SimpleGrid cols={{ base: 2, xs: 3, md: 4 }}>
-            {pages.flatMap((page) => {
-              const pageNames = page.cards.map((result) => result.name);
-              return page.cards.map((result) => (
-                <SimilarCardTile
-                  key={result.id}
-                  card={result}
-                  deck={deck}
-                  pageNames={pageNames}
-                  onOpen={() => onOpen(result)}
-                />
-              ));
-            })}
+            {pages.map((page, index) => (
+              <SimilarPage key={index} cards={page.cards} deck={deck} boards={boards} onOpen={onOpen} />
+            ))}
           </SimpleGrid>
           {results.isFetchNextPageError ? (
             <ScryfallFailure onRetry={() => results.fetchNextPage()} />

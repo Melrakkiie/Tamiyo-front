@@ -40,17 +40,34 @@ export function addition(printing: ScryfallCard, owned: OwnedLookup): Addition {
   };
 }
 
-function sameCard(name: string, other: string) {
-  const [a, b] = [cardNameKey(name), cardNameKey(other)];
-  const front = (key: string) => key.split(' / ')[0];
-  return a === b || front(a) === b || a === front(b);
+const front = (key: string) => key.split(' / ')[0];
+
+// The boards of the deck's cards, by full name and, for a two-faced card, by its front face.
+export interface DeckBoards {
+  full: Map<string, Set<DeckBoard>>;
+  front: Map<string, Set<DeckBoard>>;
+}
+
+export function deckBoards(entries: DeckEntry[]): DeckBoards {
+  const boards: DeckBoards = { full: new Map(), front: new Map() };
+  const put = (map: Map<string, Set<DeckBoard>>, key: string, board: DeckBoard) =>
+    map.set(key, (map.get(key) ?? new Set()).add(board));
+  for (const entry of entries) {
+    const key = cardNameKey(entry.name);
+    put(boards.full, key, entry.board);
+    if (front(key) !== key) {
+      put(boards.front, front(key), entry.board);
+    }
+  }
+  return boards;
 }
 
 // null when the card is on no board, undefined while the deck's cards are loading.
-export function deckBoardOf(name: string, entries: DeckEntry[] | undefined): DeckBoard | null | undefined {
-  if (!entries) {
+export function deckBoardOf(name: string, boards: DeckBoards | undefined): DeckBoard | null | undefined {
+  if (!boards) {
     return undefined;
   }
-  const boards = new Set(entries.filter((entry) => sameCard(name, entry.name)).map((entry) => entry.board));
-  return BOARDS.find((board) => boards.has(board)) ?? null;
+  const key = cardNameKey(name);
+  const found = [boards.full.get(key), boards.full.get(front(key)), boards.front.get(key)];
+  return BOARDS.find((board) => found.some((on) => on?.has(board))) ?? null;
 }
