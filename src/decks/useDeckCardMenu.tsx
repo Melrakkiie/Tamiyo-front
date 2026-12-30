@@ -18,6 +18,7 @@ import { deckListErrorMessage, deckListSummary } from './DeckListInput';
 import type { EntryIntent } from './entryMutations/plan';
 import { heldSlot } from './entryMutations/slots';
 import { useDeckEntryMutations } from './entryMutations/useDeckEntryMutations';
+import { SimilarCardsModal } from './similar/SimilarCardsModal';
 import { SplitPrintingsModal, summaryDetails } from './SplitPrintingsModal';
 import type { DeckCardActions } from './useDeckCardActions';
 
@@ -36,6 +37,7 @@ export function useDeckCardMenu(deck: Deck, actions: DeckCardActions) {
   const updateDeck = useUpdateDeck();
   const [otherDeckEntry, setOtherDeckEntry] = useState<DeckEntry | null>(null);
   const [splitEntry, setSplitEntry] = useState<DeckEntry | null>(null);
+  const [similarEntry, setSimilarEntry] = useState<DeckEntry | null>(null);
 
   const done = (message: string) => ({
     onSuccess: () => notifications.show({ color: 'green', message }),
@@ -158,6 +160,7 @@ export function useDeckCardMenu(deck: Deck, actions: DeckCardActions) {
             onClick={(slot) => makeCommander(entry, slot)}
           />
         )}
+        <Menu.Item onClick={() => setSimilarEntry(entry)}>Cartes similaires…</Menu.Item>
         <Menu.Item onClick={() => setOtherDeckEntry(entry)}>Ajouter à un autre deck</Menu.Item>
         <Menu.Item onClick={() => addToCollection(entry)}>
           {entry.kind === 'pending' ? 'Ajouter à ma collection' : 'Ajouter un exemplaire à ma collection'}
@@ -173,6 +176,7 @@ export function useDeckCardMenu(deck: Deck, actions: DeckCardActions) {
     <>
       <AddCopiesToDeckModal card={otherDeckEntry} excludedDeckId={deck.id} onClose={() => setOtherDeckEntry(null)} />
       <SplitPrintingsModal deckId={deck.id} entry={splitEntry} onClose={() => setSplitEntry(null)} />
+      <SimilarCardsModal deck={deck} entry={similarEntry} onClose={() => setSimilarEntry(null)} />
     </>
   );
 
