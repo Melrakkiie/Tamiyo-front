@@ -2,10 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from '../api/client';
 import type { DeckTags } from '../api/types';
-
-export function cardNameKey(name: string) {
-  return name.replaceAll('//', '/').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
-}
+import { cardNameKey } from './deckEntries';
 
 export type TagsByName = Map<string, string[]>;
 
