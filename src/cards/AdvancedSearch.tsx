@@ -13,7 +13,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { COMMON_FORMATS } from '../decks/api';
 import { withSymbols } from '../scryfall/manaSymbols';
@@ -63,6 +63,10 @@ interface AdvancedSearchProps {
   showStorage: boolean;
   onChange: (changes: Partial<AdvancedFilters>) => void;
   onReset: () => void;
+  // false outside the collection: no commander colours, legality nor foil.
+  collectionFields?: boolean;
+  // Extra fields, at the end of the grid.
+  children?: ReactNode;
 }
 
 export function ColorChips({
@@ -147,7 +151,14 @@ export function ComparisonInput({
   );
 }
 
-export function AdvancedSearch({ filters, showStorage, onChange, onReset }: AdvancedSearchProps) {
+export function AdvancedSearch({
+  filters,
+  showStorage,
+  onChange,
+  onReset,
+  collectionFields = true,
+  children,
+}: AdvancedSearchProps) {
   const storageOptions = useStorageOptions();
   const storageTypes = useStorageTypes();
   const [subtype, setSubtype] = useState(filters.subtype);
@@ -181,15 +192,17 @@ export function AdvancedSearch({ filters, showStorage, onChange, onReset }: Adva
             </Stack>
           </Input.Wrapper>
 
-          <Input.Wrapper label="Couleurs du commandant" description="Cartes jouables avec ce commandant">
-            <Stack gap={6} mt={4}>
-              <ColorChips
-                value={filters.identity}
-                onChange={(identity) => onChange({ identity })}
-                withColorless={false}
-              />
-            </Stack>
-          </Input.Wrapper>
+          {collectionFields && (
+            <Input.Wrapper label="Couleurs du commandant" description="Cartes jouables avec ce commandant">
+              <Stack gap={6} mt={4}>
+                <ColorChips
+                  value={filters.identity}
+                  onChange={(identity) => onChange({ identity })}
+                  withColorless={false}
+                />
+              </Stack>
+            </Input.Wrapper>
+          )}
 
           <ComparisonInput
             label="Coût de mana"
@@ -238,15 +251,17 @@ export function AdvancedSearch({ filters, showStorage, onChange, onReset }: Adva
             maxLength={50}
           />
 
-          <Select
-            label="Légale en"
-            placeholder="Tous les formats"
-            data={formatOptions}
-            value={filters.legalIn}
-            onChange={(value) => onChange({ legalIn: value })}
-            clearable
-            searchable
-          />
+          {collectionFields && (
+            <Select
+              label="Légale en"
+              placeholder="Tous les formats"
+              data={formatOptions}
+              value={filters.legalIn}
+              onChange={(value) => onChange({ legalIn: value })}
+              clearable
+              searchable
+            />
+          )}
 
           <Select
             label="Nombre de couleurs"
@@ -257,16 +272,18 @@ export function AdvancedSearch({ filters, showStorage, onChange, onReset }: Adva
             clearable
           />
 
-          <Input.Wrapper label="Foil">
-            <div>
-              <SegmentedControl
-                mt={4}
-                data={foilOptions}
-                value={filters.foil === null ? 'all' : filters.foil ? 'foil' : 'nonfoil'}
-                onChange={(value) => onChange({ foil: value === 'all' ? null : value === 'foil' })}
-              />
-            </div>
-          </Input.Wrapper>
+          {collectionFields && (
+            <Input.Wrapper label="Foil">
+              <div>
+                <SegmentedControl
+                  mt={4}
+                  data={foilOptions}
+                  value={filters.foil === null ? 'all' : filters.foil ? 'foil' : 'nonfoil'}
+                  onChange={(value) => onChange({ foil: value === 'all' ? null : value === 'foil' })}
+                />
+              </div>
+            </Input.Wrapper>
+          )}
 
           {showStorage && (
             <Select
@@ -290,12 +307,15 @@ export function AdvancedSearch({ filters, showStorage, onChange, onReset }: Adva
               searchable
             />
           )}
+
+          {children}
         </SimpleGrid>
 
         <Group justify="space-between" align="center">
           <Text size="xs" c="dimmed">
-            Le sous-type se cherche en anglais, comme sur les cartes. Une carte ajoutée il y a moins de quelques minutes
-            peut encore manquer aux recherches par type, sous-type, format, force ou endurance.
+            Le sous-type se cherche en anglais, comme sur les cartes.
+            {collectionFields &&
+              ' Une carte ajoutée il y a moins de quelques minutes peut encore manquer aux recherches par type, sous-type, format, force ou endurance.'}
           </Text>
           <Button variant="subtle" size="xs" onClick={onReset}>
             Réinitialiser les filtres

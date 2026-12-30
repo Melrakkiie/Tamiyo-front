@@ -91,7 +91,7 @@ function SimilarCards({ deck, entry, onOpen }: SimilarCardsProps) {
           excludeOracleId: oracleId,
           format: deck.format,
           identity: hasCommander(deck) ? (deck.color_identity ?? null) : null,
-          currency: currency ?? 'eur',
+          currency,
           sort,
           filters,
           maxPrice,
